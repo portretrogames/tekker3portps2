@@ -88,7 +88,7 @@ mostrar nada de `gerado/`, `referencia/`, `build/`, `*.elf`, `*.bin`, `*.cue`,
    (`export PS2DEV=~/ps2dev/ps2dev PS2SDK=$PS2DEV/ps2sdk PATH=$PATH:$PS2DEV/bin:$PS2DEV/ee/bin`).
 2. Rode `ps2\rodar_pcsx2.bat` (abre o PCSX2 com o ELF; ao fechar copia o
    log para `ps2\docs\ultimo_log_pcsx2.txt`). O `SLUS_004.02` fica em `ps2\`.
-   Alternativa automática no WSL (sem janela): `bash ps2/tools/rodar_pcsx2_linux.sh 60`
+   Alternativa automática sem janela, com veredito: `rgforge pc ps2/tekken3.elf` (log: `bash ps2/tools/rodar_pcsx2_linux.sh 60`)
    — guia em `ps2/docs/PCSX2_LINUX.md`.
 3. Leia no log: mensagens do próprio jogo (texto que ele imprime), linhas
    `bios:`, `cdrom:`, `io: 1a ...`, `vivo:` e `PARADA:`.

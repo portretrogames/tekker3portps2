@@ -1,0 +1,189 @@
+# Falhas aceitas do nugget no kit (0.59.0): grupo/teste  caso  # motivo. "*" = o teste inteiro.
+# Nenhuma tem jogo conhecido que dependa dela. Se um jogo novo mostrar uma destas, corrigir no kit e tirar a linha.
+
+timers/timers timerIrqToggleModeBit10  # bit 10 do modo do timer (IRQ alternada): nenhum jogo conhecido lê
+timers/timers timerC0GateMode1ResetAtHblank  # timer 0 em dotclock fixo no kit; nenhum jogo conhecido mede por ele
+timers/timers timerC0GateMode2ResetPauseOutside  # timer 0 em dotclock fixo no kit; nenhum jogo conhecido mede por ele
+timers/timers timerDotclock256NTSC  # timer 0 em dotclock fixo no kit; nenhum jogo conhecido mede por ele
+timers/timers timerDotclock256PAL  # timer 0 em dotclock fixo no kit; nenhum jogo conhecido mede por ele
+timers/timers timerDotclock320NTSC  # timer 0 em dotclock fixo no kit; nenhum jogo conhecido mede por ele
+timers/timers timerDotclock320PAL  # timer 0 em dotclock fixo no kit; nenhum jogo conhecido mede por ele
+timers/timers timerDotclock512NTSC  # timer 0 em dotclock fixo no kit; nenhum jogo conhecido mede por ele
+timers/timers timerDotclock512PAL  # timer 0 em dotclock fixo no kit; nenhum jogo conhecido mede por ele
+timers/timers timerDotclock640NTSC  # timer 0 em dotclock fixo no kit; nenhum jogo conhecido mede por ele
+timers/timers timerDotclock640PAL  # timer 0 em dotclock fixo no kit; nenhum jogo conhecido mede por ele
+timers/timers timerDotclock368NTSC  # timer 0 em dotclock fixo no kit; nenhum jogo conhecido mede por ele
+timers/timers timerDotclock368PAL  # timer 0 em dotclock fixo no kit; nenhum jogo conhecido mede por ele
+timers/timers reset_period_accumulated  # contagem ciclo a ciclo: o relógio do kit não é o do PS1 (regra: velocidade não muda sem opção)
+timers/timers timerNTSCFrameLength  # contagem ciclo a ciclo: o relógio do kit não é o do PS1 (regra: velocidade não muda sem opção)
+
+timers/irq-modes overflow_irq_every_wrap  # contagem ciclo a ciclo: o relógio do kit não é o do PS1 (regra: velocidade não muda sem opção)
+timers/irq-modes count_above_target_wraps_first  # contagem ciclo a ciclo: o relógio do kit não é o do PS1 (regra: velocidade não muda sem opção)
+
+dma/dma normal_dma  # só o resto dos registradores depois do DMA (BCR/MADR/CHCR/DICR) difere; os dados saem certos
+dma/dma normal_dma_dicr_toggle  # só o resto dos registradores depois do DMA (BCR/MADR/CHCR/DICR) difere; os dados saem certos
+dma/dma normal_dma_with_3_upper_bits  # só o resto dos registradores depois do DMA (BCR/MADR/CHCR/DICR) difere; os dados saem certos
+dma/dma normal_dma_with_8_upper_bits  # só o resto dos registradores depois do DMA (BCR/MADR/CHCR/DICR) difere; os dados saem certos
+dma/dma normal_dma_odd_address  # só o resto dos registradores depois do DMA (BCR/MADR/CHCR/DICR) difere; os dados saem certos
+dma/dma linked_dma_fffff0_terminator  # só o resto dos registradores depois do DMA (BCR/MADR/CHCR/DICR) difere; os dados saem certos
+dma/dma linked_dma_800000_terminator  # só o resto dos registradores depois do DMA (BCR/MADR/CHCR/DICR) difere; os dados saem certos
+dma/dma linked_dma_800000_terminator_dicr_toggle  # só o resto dos registradores depois do DMA (BCR/MADR/CHCR/DICR) difere; os dados saem certos
+dma/dma linked_dma_800001_terminator  # só o resto dos registradores depois do DMA (BCR/MADR/CHCR/DICR) difere; os dados saem certos
+dma/dma disabled_dma  # canal desligado no DPCR transfere no kit; os jogos ligam o canal antes
+dma/dma disabled_dma_odd_address  # canal desligado no DPCR transfere no kit; os jogos ligam o canal antes
+dma/dma otc_start_11000002  # resto dos registradores ou disparo incomum do OTC; a libgpu usa 11000002h, que funciona
+dma/dma otc_start_11000000  # resto dos registradores ou disparo incomum do OTC; a libgpu usa 11000002h, que funciona
+dma/dma otc_start_51000f07  # resto dos registradores ou disparo incomum do OTC; a libgpu usa 11000002h, que funciona
+dma/dma otc_start_11000f05  # resto dos registradores ou disparo incomum do OTC; a libgpu usa 11000002h, que funciona
+dma/dma otc_start_41000002  # resto dos registradores ou disparo incomum do OTC; a libgpu usa 11000002h, que funciona
+dma/dma otc_start_01000002  # resto dos registradores ou disparo incomum do OTC; a libgpu usa 11000002h, que funciona
+dma/dma otc_start_01000000  # resto dos registradores ou disparo incomum do OTC; a libgpu usa 11000002h, que funciona
+dma/dma otc_start_disabled  # resto dos registradores ou disparo incomum do OTC; a libgpu usa 11000002h, que funciona
+dma/dma otc_chcr_readback  # resto dos registradores ou disparo incomum do OTC; a libgpu usa 11000002h, que funciona
+
+dma/ram-edge spu_from_control  # não há SPU neste teste no PC
+dma/ram-edge spu_to_control  # não há SPU neste teste no PC
+
+bios/kernel-objects table_of_tables  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-objects devices  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-objects open_and_close_fill_the_fcb  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-objects open_handles_run_out  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-objects isatty_reads_device_flag  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-objects errno_bad_handle  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-objects errno_unknown_device  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-objects errno_position_and_alignment  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-objects open_event_fills_the_evcb  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-objects open_event_until_full  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-objects event_mode_2000h  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-objects event_mode_1000h  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-objects event_invalid_handles  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-objects open_th_leaves_sr_and_registers  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-objects open_th_until_full  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-objects enqueue_and_dequeue_anywhere  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-objects cd_handlers_enqueue_and_dequeue  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-objects handler_calling_order  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-objects default_irq_handlers  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-objects pad_init2_types  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-objects set_conf  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-objects cd_init_overwrites_address_0  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-objects change_th  # syscall/instrução que nenhum compilador gera: o kit para e avisa de propósito
+bios/kernel-objects unknown_syscall_delivers_event  # syscall/instrução que nenhum compilador gera: o kit para e avisa de propósito
+bios/kernel-objects pad_and_card_elements  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+
+bios/kernel-heap kernelTables  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+
+bios/kernel-lib memchr  # o teste procura um byte na RAM baixa do kernel, que no kit é zero; a função está certa
+bios/kernel-lib krom2RawAdd  # precisa da fonte Kanji da ROM da BIOS (não distribuímos); jogo ocidental não usa
+
+bios/kernel-conformance auto_ack_flags_return_the_old_one  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-conformance errors_no_such_device  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-conformance errors_bad_handle  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-conformance path_calls_without_media  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-conformance krom  # precisa da fonte Kanji da ROM da BIOS (não distribuímos); jogo ocidental não usa
+bios/kernel-conformance card_find_mode  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-conformance exception_vector_is_also_at_zero  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-conformance cd_interrupt_writes_to_zero  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+bios/kernel-conformance tables_can_be_changed  # tabelas/dispositivos/errno do kernel que a BIOS do kit não tem; nenhum dos jogos usa
+
+cpu/cpu cpu_BRANCH_BRANCH_slot  # salto dentro da vaga de outro salto: nenhum compilador gera
+cpu/cpu cpu_link_in_a_taken_slot  # salto dentro da vaga de outro salto: nenhum compilador gera
+cpu/cpu cpu_JUMP_JUMP_slot  # salto dentro da vaga de outro salto: nenhum compilador gera
+
+cpu/opcodes reserved_opcodes  # syscall/instrução que nenhum compilador gera: o kit para e avisa de propósito
+cpu/opcodes cop123_without_cu_bit  # syscall/instrução que nenhum compilador gera: o kit para e avisa de propósito
+cpu/opcodes regimm  # syscall/instrução que nenhum compilador gera: o kit para e avisa de propósito
+
+cdrom/commands cdlForwardWhileIdle  # INT5 para argumento errado; a libcd não manda comando assim
+cdrom/commands cdlBackwardWhileIdle  # INT5 para argumento errado; a libcd não manda comando assim
+cdrom/commands cdlGetLocLafterSeekP  # bit de estado durante a busca/leitura num instante diferente do console; a libcd espera a interrupção
+cdrom/commands cdlGetLocLafterSeekL  # bit de estado durante a busca/leitura num instante diferente do console; a libcd espera a interrupção
+cdrom/commands cdlGetLocPafterSeekP  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlGetLocPinT5  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlGetLocPinT5Pregap  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlGetTD0  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlGetTD2  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlGetTD3  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlGetTD4  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlGetTD5  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlGetTD6  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlGetTD12  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlGetTD25  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlGetTD26  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlGetTD99  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlGetTDaa  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlGetTD0a  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlGetTD1a  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlGetTDNoArgs  # INT5 para argumento errado; a libcd não manda comando assim
+cdrom/commands cdlGetTDTooManyArgs  # INT5 para argumento errado; a libcd não manda comando assim
+cdrom/commands cdlGetTN  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlGetTNWithArgs  # INT5 para argumento errado; a libcd não manda comando assim
+cdrom/commands cdlIdTooManyArgs  # INT5 para argumento errado; a libcd não manda comando assim
+cdrom/commands cdlIdReads12BytesThenGetTN  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlIdReads17BytesThenGetTN  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlIdReadsWayTooMuchThencdlGetTN  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlInitDelayed  # tempo mecânico do drive (girar, buscar, pausar), encurtado de propósito no kit
+cdrom/commands cdlInitWithArgs  # INT5 para argumento errado; a libcd não manda comando assim
+cdrom/commands cdlNopTooManyArgs  # INT5 para argumento errado; a libcd não manda comando assim
+cdrom/commands cdlReadN1x  # tempo mecânico do drive (girar, buscar, pausar), encurtado de propósito no kit
+cdrom/commands cdlReadN1xwithDMA  # tempo mecânico do drive (girar, buscar, pausar), encurtado de propósito no kit
+cdrom/commands cdlReadN2x  # tempo mecânico do drive (girar, buscar, pausar), encurtado de propósito no kit
+cdrom/commands cdlReadN2xwithDMA  # tempo mecânico do drive (girar, buscar, pausar), encurtado de propósito no kit
+cdrom/commands cdlReadN2xwithDMAMode02  # tempo mecânico do drive (girar, buscar, pausar), encurtado de propósito no kit
+cdrom/commands cdlReadN2xDMAOverread800  # resposta/setor lido além do fim (o console repete o buffer)
+cdrom/commands cdlReadN2xRunaway  # tempo mecânico do drive (girar, buscar, pausar), encurtado de propósito no kit
+cdrom/commands cdlReadNInAudio  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlReadNTooFar  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlReadS1x  # tempo mecânico do drive (girar, buscar, pausar), encurtado de propósito no kit
+cdrom/commands cdlReadS1xwithDMA  # tempo mecânico do drive (girar, buscar, pausar), encurtado de propósito no kit
+cdrom/commands cdlReadS2x  # tempo mecânico do drive (girar, buscar, pausar), encurtado de propósito no kit
+cdrom/commands cdlReadS2xwithDMA  # tempo mecânico do drive (girar, buscar, pausar), encurtado de propósito no kit
+cdrom/commands cdlReadS2xRunaway  # tempo mecânico do drive (girar, buscar, pausar), encurtado de propósito no kit
+cdrom/commands cdlReadSInAudio  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlReadSTooFar  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlReadS2xWithNop  # bit de estado durante a busca/leitura num instante diferente do console; a libcd espera a interrupção
+cdrom/commands cdlReadTOC  # tempo mecânico do drive (girar, buscar, pausar), encurtado de propósito no kit
+cdrom/commands cdlResetMode  # bit de estado durante a busca/leitura num instante diferente do console; a libcd espera a interrupção
+cdrom/commands cdlSeekL  # bit de estado durante a busca/leitura num instante diferente do console; a libcd espera a interrupção
+cdrom/commands cdlSeekLwithArgs  # INT5 para argumento errado; a libcd não manda comando assim
+cdrom/commands cdlSeekL2to4  # bit de estado durante a busca/leitura num instante diferente do console; a libcd espera a interrupção
+cdrom/commands cdlSeekL2to71  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlSeekL2to85  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlSeekP  # bit de estado durante a busca/leitura num instante diferente do console; a libcd espera a interrupção
+cdrom/commands cdlSeekPwithArgs  # INT5 para argumento errado; a libcd não manda comando assim
+cdrom/commands cdlSeekP2to4  # bit de estado durante a busca/leitura num instante diferente do console; a libcd espera a interrupção
+cdrom/commands cdlSeekP2to71  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlSeekP2to85  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlSeekP2to85AndNop  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlSeekP2to85AndDelayedNop  # o disco de teste daqui só tem a faixa de dados (o do nugget tem 25) ou leitura fora da área gravada
+cdrom/commands cdlSetLocNoArgs  # INT5 para argumento errado; a libcd não manda comando assim
+cdrom/commands cdlSetLocInvalid1  # INT5 para argumento errado; a libcd não manda comando assim
+cdrom/commands cdlSetLocInvalid2  # INT5 para argumento errado; a libcd não manda comando assim
+cdrom/commands cdlSetLocTooManyArgs  # INT5 para argumento errado; a libcd não manda comando assim
+cdrom/commands cdlSetLocTooManyArgsAndInvalid  # INT5 para argumento errado; a libcd não manda comando assim
+cdrom/commands cdlSetModeWithoutArgs  # INT5 para argumento errado; a libcd não manda comando assim
+cdrom/commands cdlSetModeWithTooManyArgs  # INT5 para argumento errado; a libcd não manda comando assim
+cdrom/commands cdlSetSession1  # tempo mecânico do drive (girar, buscar, pausar), encurtado de propósito no kit
+cdrom/commands cdlSetSession0  # INT5 para argumento errado; a libcd não manda comando assim
+cdrom/commands cdlStopSpinning  # tempo mecânico do drive (girar, buscar, pausar), encurtado de propósito no kit
+cdrom/commands cdlStandbyAfterStop  # bit de estado durante a busca/leitura num instante diferente do console; a libcd espera a interrupção
+cdrom/commands cdlStandbySpinning  # INT5 para argumento errado; a libcd não manda comando assim
+cdrom/commands cdlTestNoArg  # subcomandos de fábrica do Test (19h): o kit só responde a versão (20h)
+cdrom/commands cdlTest20ExtraArgs  # subcomandos de fábrica do Test (19h): o kit só responde a versão (20h)
+cdrom/commands cdlTestff  # subcomandos de fábrica do Test (19h): o kit só responde a versão (20h)
+cdrom/commands cdlTestRegionAndChip  # subcomandos de fábrica do Test (19h): o kit só responde a versão (20h)
+cdrom/commands cdlTestCountersSwitchesDecoder  # subcomandos de fábrica do Test (19h): o kit só responde a versão (20h)
+cdrom/commands cdlTestSwitchesAfterStop  # subcomandos de fábrica do Test (19h): o kit só responde a versão (20h)
+cdrom/commands pauseAfterOneSector1x  # tempo mecânico do drive (girar, buscar, pausar), encurtado de propósito no kit
+cdrom/commands pauseAfterThreeSectors1x  # tempo mecânico do drive (girar, buscar, pausar), encurtado de propósito no kit
+cdrom/commands pauseAfterOneSector2x  # tempo mecânico do drive (girar, buscar, pausar), encurtado de propósito no kit
+cdrom/commands pauseAfterThreeSectors2x  # tempo mecânico do drive (girar, buscar, pausar), encurtado de propósito no kit
+cdrom/commands cdlInitAfterDoubleSpeedRead  # tempo mecânico do drive (girar, buscar, pausar), encurtado de propósito no kit
+cdrom/commands cdlInitAfterStop  # tempo mecânico do drive (girar, buscar, pausar), encurtado de propósito no kit
+cdrom/commands readNAfterStop  # tempo mecânico do drive (girar, buscar, pausar), encurtado de propósito no kit
+
+cdrom/reading simpleReadingWithoutAckNorResponseReadThenInit  # resposta/setor lido além do fim (o console repete o buffer)
+cdrom/reading simpleReadingWithoutAckThenInit  # bit de estado durante a busca/leitura num instante diferente do console; a libcd espera a interrupção
+cdrom/reading simpleReadingNopQuery  # bit de estado durante a busca/leitura num instante diferente do console; a libcd espera a interrupção
+cdrom/reading simpleReadingNoSeekNopQueries  # bit de estado durante a busca/leitura num instante diferente do console; a libcd espera a interrupção
+cdrom/reading simpleReadingResendLoop  # bit de estado durante a busca/leitura num instante diferente do console; a libcd espera a interrupção
+cdrom/reading readSAfterPauseNoSetLoc  # bit de estado durante a busca/leitura num instante diferente do console; a libcd espera a interrupção

@@ -10,11 +10,11 @@ execução (overlays) ainda roda num interpretador.
 
 | Pasta | O que é | Publicar? |
 |---|---|---|
-| `ps2/runtime/` | runtime do port (PS1 → PS2) + `jogo.h` (nomes/versão do Tekken) | sim |
+| `ps2/runtime/` | só o que é do Tekken: `jogo.h` (nomes, versão e configuração da camada PS1), `main.c`, telas de início, memory card no PS2, ganchos das nativas | sim |
 | `ps2/tests/` | testes no PC (`make test`) | sim |
 | `ps2/tools/` | geração do código, teste no PCSX2 Linux, transformação do código gerado | sim |
 | `ps2/docs/` | `PS2_REAL.md` (pendrive/OPL), `PCSX2_LINUX.md`, `PLANO_KIT.md`; histórico em `docs/historico/` | sim |
-| `kit/` | **ps2-port-kit**: bibliotecas reutilizáveis (controle, armazenamento, diagnóstico) | sim |
+| `kit/` | **ps2-port-kit** (cópia da base; não editar aqui, ver `kit/ORIGEM.txt`): controle, armazenamento, cartão, som, diagnóstico e, em `kit/ps1/`, o runtime PS1 → PS2 | sim |
 | `gerado/` | C gerado do seu dump | **NÃO** (código do jogo) |
 | `referencia/Tekken3Recompiled/` | psxrecomp + headers do runtime (terceiros) | não |
 | `*.bin`/`*.cue` | seu dump do jogo | **NÃO** |
@@ -27,13 +27,18 @@ export PATH=$PATH:$PS2DEV/bin:$PS2DEV/ee/bin
 cd ps2 && make test && make -j3 && make pacote
 ```
 
-- `make pacote` → `build/pacote/APPS/TEKKEN3/` com o ELF sem informações de depuração
+- `make iso` → ISO para o OPL com o disco de `../../ROM` em `../../ELF OU ISO TESTE/CD/` (só teste; a ISO tem o
+  jogo). Roda no PCSX2 com `rgforge pc "<arquivo>.iso"`.
+- `make pacote` → `build/pacote/APPS/TEKKEN3/` com o ELF sem informações de depuração e o
+  `Criar_Tekken3_PS2.html` (criador comum do kit: pasta APPS, ISO para o OPL ou os dois; `criador/`)
   (copie o `.bin` do jogo para lá; ver `docs/PS2_REAL.md`).
 - `bash tools/gerar_elf.sh` → compila, gera o pacote e copia o ELF para
   `../../ELF OU ISO TESTE/APPS/TEKKEN3` (e para o pendrive, se estiver montado).
-- Rodar no PCSX2 Linux: `bash tools/rodar_pcsx2_linux.sh 60`; no PS2 pela rede (PS2LINK):
-  `bash tools/rodar_ps2_rede.sh` (precisam do `.bin` do jogo na pasta `ps2/`).
-- Requer gsKit/dmaKit em `$PS2DEV/gsKit`.
+- Rodar no PCSX2 Linux: `rgforge pc tekken3.elf`; no PS2 pela rede (PS2LINK):
+  `rgforge console tekken3.elf --pasta --seg 40` (os dois dão o veredito "TELA: PASSA|FALHA" e
+  precisam do `.bin` do jogo na pasta `ps2/`). Os antigos `tools/rodar_pcsx2_linux.sh` e
+  `tools/rodar_ps2_rede.sh` continuam para o log.
+- Requer gsKit/dmaKit em `$PS2DEV/gsKit`. `make pacote` e `make iso` precisam do Node 20 ou mais novo (criador do kit).
 - **Duas versões, dois ramos do git:**
   - **`main` (ramo padrão): versão limpa**, para jogar. Sem log, painel, perfis nem opções de
     teste: só o que o jogo usa.
@@ -42,7 +47,12 @@ cd ps2 && make test && make -j3 && make pacote
     (`git checkout depuracao`; é a V60, tag `V60-completa`). Fica parada na V60: as
     correções feitas na `main` depois dela não entram lá sozinhas.
 
-## Estado (23/11/2026, V60)
+## Estado (01/01/2027, V65)
+
+Abertura em 640x448 quando a cópia do disco traz o vídeo novo (feito pelo criador, no navegador do jogador); com o disco original, a
+abertura de sempre. Desde a V60: telas comuns do kit, lista de trapaças, ISO pelo criador, carga mais rápida, desenho mais leve.
+
+### V60 (23/11/2026)
 
 Boot pelo pendrive no PS2 real, telas de início da Retrogames (V59), abertura em vídeo,
 menus, dois controles e analógico (V59), memory card no memory card do PS2 com ícone 3D
@@ -63,10 +73,10 @@ do CD é decodificada no EE e vai como PCM para o núcleo 1.
 
 | Onde | Arquivo | O quê |
 |---|---|---|
-| EE | `runtime/spu.c` | recebe as escritas do jogo em 0x1F801C00–0x1F801DFF (`io.c` → `som.c`), guarda uma cópia dos 512 KB da RAM de som (DMA 4 e porta 0x1DA8), monta **um pacote por VBlank** (mais um na hora do KON) e lê a resposta (ENDX/ENVX) |
+| EE | `kit/ps1/spu.c` | recebe as escritas do jogo em 0x1F801C00–0x1F801DFF (`io.c` → `som.c`), guarda uma cópia dos 512 KB da RAM de som (DMA 4 e porta 0x1DA8), monta **um pacote por VBlank** (mais um na hora do KON) e lê a resposta (ENDX/ENVX) |
 | EE | `kit/src/som.c` | `kit_spu1_*`: envia o pacote por SIF RPC sem esperar e pega a resposta |
 | IOP | `kit/iop/audsrv/src/ps1spu.c` | servidor RPC próprio (0x8708850) dentro do audsrv do kit: traduz cada registrador para o núcleo 0 da SPU2 com a libsd e devolve ENDX/ENVX |
-| EE | `runtime/som.c` | XA → PCM 48 kHz pelo audsrv (núcleo 1) |
+| EE | `kit/ps1/som.c` | XA → PCM 48 kHz pelo audsrv (núcleo 1) |
 
 Formato do pacote (palavras de 32 bits): `1<<28 | i<<16 | valor` = registrador
 0x1F801C00 + 2·i; `2<<28 | end/8` + tamanho + dados = amostras (blocos de 64 bytes);

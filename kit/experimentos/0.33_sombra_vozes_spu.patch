@@ -1,0 +1,163 @@
+diff --git a/ps1/spu.c b/ps1/spu.c
+index 16198bf..d0ed512 100644
+--- a/ps1/spu.c
++++ b/ps1/spu.c
+@@ -72,6 +72,123 @@ static int ativo = -1;                  /* -1 = ainda não perguntou ao kit */
+ 
+ static void sujar(uint32_t a, uint32_t n);
+ 
++/*
++ * 0.33.0: sombra das 24 vozes, como no PS1 (Crash 2/3).
++ * Os jogos leem o ENVX (envelope) e o ENDX das vozes para saber se uma fala
++ * terminou e seguir a cena. A SPU2 não faz o mesmo que a SPU do PS1 no fim
++ * de um bloco com END e sem REPEAT (no PS1 o envelope vai a 0 na hora), e a
++ * resposta dela chega um quadro atrasada. Aqui cada voz anda pelos blocos de
++ * 16 bytes (28 amostras) na memória da SPU (a cópia do EE), com a afinação
++ * gravada, e o envelope ADSR segue as regras do PS1 (psx-spx, "SPU Volume and
++ * ADSR Generator"; fim de bloco e endereço de repetição como no Mednafen).
++ * As leituras de ENVX e ENDX vêm daqui; o som continua saindo da SPU2.
++ */
++enum { SV_ATAQUE, SV_DECAI, SV_SUSTEN, SV_SOLTA, SV_PARADA };
++static struct {
++    uint32_t end, rep, pos;        /* bloco atual, repetição, posição no bloco (x4096) */
++    uint8_t  flags;                /* flags do bloco atual */
++    uint8_t  fase, ign_rep, novo;  /* fase do ADSR; LSAX gravado depois do KON; bloco ainda não lido */
++    int32_t  nivel, espera;
++} sv[24];
++static uint16_t sv_reg[24][8];
++static uint32_t sv_endx;
++static uint32_t sv_frac;
++static int sv_iniciada;
++
++static void sv_passo_env(unsigned i)
++{
++    uint32_t lo = sv_reg[i][4], hi = sv_reg[i][5];
++    int sh, passo, expo, ciclos, n = sv[i].nivel;
++    switch (sv[i].fase) {
++    case SV_ATAQUE: sh = (lo >> 10) & 31; passo = 7 - (int)((lo >> 8) & 3); expo = (lo >> 15) & 1; break;
++    case SV_DECAI:  sh = (lo >> 4) & 15;  passo = -8; expo = 1; break;
++    case SV_SUSTEN: sh = (hi >> 8) & 31;  expo = (hi >> 15) & 1;
++                    passo = (hi & 0x4000u) ? -8 + (int)((hi >> 6) & 3) : 7 - (int)((hi >> 6) & 3); break;
++    case SV_SOLTA:  sh = hi & 31; passo = -8; expo = (hi >> 5) & 1; break;
++    default: return;
++    }
++    ciclos = 1 << (sh > 11 ? sh - 11 : 0);
++    passo = passo * (1 << (sh < 11 ? 11 - sh : 0));
++    if (expo && passo > 0 && n > 0x6000) ciclos *= 4;
++    if (expo && passo < 0) passo = passo * n / 0x8000;
++    sv[i].espera = ciclos;
++    n += passo;
++    if (n < 0) n = 0; else if (n > 0x7FFF) n = 0x7FFF;
++    sv[i].nivel = n;
++    if (sv[i].fase == SV_ATAQUE && n >= 0x7FFF) { sv[i].fase = SV_DECAI; sv[i].espera = 0; }
++    else if (sv[i].fase == SV_DECAI && n <= (int)(((lo & 15u) + 1u) * 0x800u)) { sv[i].fase = SV_SUSTEN; sv[i].espera = 0; }
++    else if (sv[i].fase == SV_SOLTA && n == 0) sv[i].fase = SV_PARADA;
++}
++
++static void sv_ler_bloco(unsigned i)
++{
++    sv[i].flags = ram_spu[(sv[i].end + 1u) & (RAM_SPU - 1u)];
++    if ((sv[i].flags & 4u) && !sv[i].ign_rep) sv[i].rep = sv[i].end;
++    sv[i].novo = 0;
++}
++
++/* n amostras de 44100 Hz em todas as vozes */
++static void sv_andar(unsigned n)
++{
++    unsigned i, k;
++    for (i = 0; i < 24u; i++) {
++        uint32_t af;
++        if (sv[i].fase == SV_PARADA) continue;
++        af = sv_reg[i][2]; if (af > 0x4000u) af = 0x4000u;
++        for (k = 0; k < n && sv[i].fase != SV_PARADA; k++) {
++            if (--sv[i].espera <= 0) sv_passo_env(i);
++            if (sv[i].novo) sv_ler_bloco(i);
++            sv[i].pos += af;
++            while (sv[i].pos >= (28u << 12)) {
++                sv[i].pos -= 28u << 12;
++                if (sv[i].flags & 1u) {
++                    sv_endx |= 1u << i;
++                    sv[i].end = sv[i].rep & ~7u;
++                    if (!(sv[i].flags & 2u)) { sv[i].fase = SV_SOLTA; sv[i].nivel = 0; }
++                } else sv[i].end = (sv[i].end + 16u) & (RAM_SPU - 1u);
++                sv_ler_bloco(i);
++            }
++        }
++    }
++}
++
++static void sv_iniciar(void)
++{
++    unsigned i;
++    if (sv_iniciada) return;
++    sv_iniciada = 1;
++    for (i = 0; i < 24u; i++) sv[i].fase = SV_PARADA;
++}
++
++static void sv_escrita(uint32_t off, uint16_t v)
++{
++    sv_iniciar();
++    if (off < 0xD80u) {
++        unsigned i = (off - 0xC00u) >> 4, r = (off >> 1) & 7u;
++        sv_reg[i][r] = v;
++        if (r == 7u) { sv[i].rep = ((uint32_t)v * 8u) & (RAM_SPU - 1u); sv[i].ign_rep = 1; }
++        return;
++    }
++    if (off == 0xD88u || off == 0xD8Au) {
++        uint32_t m = off == 0xD88u ? v : (uint32_t)(v & 0xFFu) << 16;
++        while (m) {
++            unsigned i = (unsigned)__builtin_ctz(m);
++            m &= m - 1u;
++            sv[i].end = ((uint32_t)sv_reg[i][3] * 8u) & (RAM_SPU - 1u);
++            sv[i].pos = 0; sv[i].ign_rep = 0; sv[i].novo = 1;
++            sv[i].fase = SV_ATAQUE; sv[i].nivel = 0; sv[i].espera = 0;
++            sv_endx &= ~(1u << i);
++        }
++    } else if (off == 0xD8Cu || off == 0xD8Eu) {
++        uint32_t m = off == 0xD8Cu ? v : (uint32_t)(v & 0xFFu) << 16;
++        while (m) {
++            unsigned i = (unsigned)__builtin_ctz(m);
++            m &= m - 1u;
++            if (sv[i].fase != SV_PARADA && sv[i].fase != SV_SOLTA) { sv[i].fase = SV_SOLTA; sv[i].espera = 0; }
++        }
++    }
++}
++
+ #ifdef _EE
+ static uint32_t envio_ini;              /* relógio do EE quando o pacote em voo saiu */
+ #endif
+@@ -211,6 +328,7 @@ static void reg16(uint32_t off, uint16_t v)
+         end_transf = (end_transf + 2u) & (RAM_SPU - 1u);
+         return;
+     }
++    sv_escrita(off, v);                 /* 0.33.0: sombra das vozes */
+     if (canal_pronto()) {
+         postar_dados();                 /* amostras antes do registrador */
+         /* KON/KOFF baixo: guarda lugar para a metade alta no mesmo pacote
+@@ -254,6 +372,12 @@ void ps2_spu_escrita(uint32_t off, uint32_t v, unsigned w)
+ 
+ int ps2_spu_leitura(uint32_t off, unsigned w, uint32_t *v)
+ {
++    sv_iniciar();
++    /* 0.33.0: ENDX e ENVX da sombra das vozes (ver sv_andar) */
++    if (off == 0xD9Cu) { *v = w == 4u ? sv_endx : (sv_endx & 0xFFFFu); return 1; }
++    if (off == 0xD9Eu) { *v = (sv_endx >> 16) & 0xFFu; return 1; }
++    if (off < 0xD80u && off >= 0xC00u && (off & 0xFu) == 0xCu) { *v = (uint32_t)sv[(off - 0xC00u) >> 4].nivel; return 1; }
++    if (off < 0xD80u && off >= 0xC00u && (off & 0xFu) == 0xEu) { *v = sv[(off - 0xC00u) >> 4].rep >> 3; return 1; }
+     /* sem a SPU2: todas as vozes "já terminaram" (com 0 o driver de som
+      * achava que nada acabava e a tela de título ficava esperando) */
+     uint32_t e = canal_pronto() ? endx : 0xFFFFFFu;
+@@ -307,7 +431,13 @@ void ps2_spu_dma4(uint32_t madr, uint32_t bcr, uint32_t chcr)
+ 
+ void ps2_spu_vblank(void)
+ {
++    unsigned n;
+     spu_vb++;
++    /* 0.33.0: 44100 Hz / 59,94 quadros = 735,7 amostras por quadro */
++    sv_iniciar();
++    sv_frac += 44100u * 1001u;
++    n = sv_frac / 60000u; sv_frac -= n * 60000u;
++    sv_andar(n);
+     kon_neste_vb = 0;
+ #ifdef _EE
+     if (!canal_pronto()) return;

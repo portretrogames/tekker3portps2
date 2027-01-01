@@ -43,6 +43,15 @@ typedef struct {
 
 /* Abre 'portas' portas (1 ou 2). Devolve quantas abriram (0 = nenhuma:
  * o programa decide se segue sem controle). */
+/* 0.9.1: chamar ANTES de kit_controle_iniciar. 1 = módulos X da BIOS (rom0:XSIO2MAN e rom0:XPADMAN; o cartão
+ * passa a usar rom0:XMCMAN/XMCSERV e mcInit(MC_TYPE_XMC)), como os jogos comerciais carregam e o modo ISO do
+ * OPL espera (exigência medida no RnRR). Se a BIOS não tiver o XSIO2MAN, cai nos comuns (SIO2MAN/PADMAN).
+ * Padrão 0: tudo como antes. */
+void kit_controle_modulos_x(int sim);
+/* 1 = XSIO2MAN carregado (o cartão usa XMCMAN/XMCSERV, mesmo se o XPADMAN tiver falhado: os dois
+ * combinam com o XSIO2MAN); 0 = módulos comuns; -1 = X pedido e kit_controle_iniciar ainda não carregou o
+ * SIO2MAN (o cartão recusa: chame o controle antes, como sempre foi a regra). */
+int kit_controle_usa_x(void);
 int kit_controle_iniciar(int portas);
 
 /* Lê a porta (0 ou 1); chamar uma vez por quadro. Devolve e->conectado. */
@@ -67,10 +76,41 @@ static inline uint16_t kit_controle_stick_direcional(const kit_controle_estado *
     return d;
 }
 
-/* 1 se TODOS os botões da máscara estão apertados (estado ativo em 0). */
-static inline int kit_controle_apertados(const kit_controle_estado *e, uint16_t mascara)
+/* 0.15.0 (teste no RnRR, 04/12/2026), ideia do zelda3-ps2 (gogeta456, ps2_pad.c, MIT): stick como direcional de 8 direções
+ * com zona morta REDONDA e histerese (entra a partir de 'entra', só sai abaixo de 'sai'; 1 <= sai <= entra <= 127),
+ * e setores iguais de 45°: reto quando o outro eixo é menor que tan(22,5°) ≈ 106/256 deste.
+ * O estado (um por stick) guarda se está fora da zona. Máscara ativa em 1, como a de cima. */
+typedef struct { uint8_t fora; } kit_stick_estado;
+static inline uint16_t kit_controle_stick_8dir(const kit_controle_estado *e, kit_stick_estado *s, int entra, int sai)
 {
-    return e->conectado && (e->botoes & mascara) == 0u;
+    int dx, dy, ax, ay, r2;
+    uint16_t d = 0;
+    if (!e->conectado || !e->analogico) { s->fora = 0; return 0; }
+    /* revisão: raios de 1 a 127 e sai <= entra (sai 0 nunca soltava; o centro dava Baixo+Direita) */
+    if (entra < 1) entra = 1;
+    if (entra > 127) entra = 127;
+    if (sai < 1) sai = 1;
+    if (sai > entra) sai = entra;
+    dx = (int)e->lx - 128; dy = (int)e->ly - 128;
+    r2 = dx * dx + dy * dy;
+    if (s->fora) { if (r2 < sai * sai) s->fora = 0; }
+    else if (r2 >= entra * entra) s->fora = 1;   /* >=: com entra 127, Direita e Baixo puros (127) também entram */
+    if (!s->fora) return 0;
+    ax = dx < 0 ? -dx : dx; ay = dy < 0 ? -dy : dy;
+    if (ay * 256 >= ax * 106) d |= dy < 0 ? KIT_BOTAO_CIMA : KIT_BOTAO_BAIXO;
+    if (ax * 256 >= ay * 106) d |= dx < 0 ? KIT_BOTAO_ESQUERDA : KIT_BOTAO_DIREITA;
+    return d;
+}
+
+/* Direções opostas apertadas juntas (direcional + stick, ou controle gasto) se cancelam: muitos jogos
+ * de SNES nunca viram Esquerda+Direita juntas e fazem coisas estranhas. Máscara ativa em 1. */
+static inline uint16_t kit_controle_cancela_opostos(uint16_t m)
+{
+    if ((m & (KIT_BOTAO_ESQUERDA | KIT_BOTAO_DIREITA)) == (KIT_BOTAO_ESQUERDA | KIT_BOTAO_DIREITA))
+        m &= (uint16_t)~(KIT_BOTAO_ESQUERDA | KIT_BOTAO_DIREITA);
+    if ((m & (KIT_BOTAO_CIMA | KIT_BOTAO_BAIXO)) == (KIT_BOTAO_CIMA | KIT_BOTAO_BAIXO))
+        m &= (uint16_t)~(KIT_BOTAO_CIMA | KIT_BOTAO_BAIXO);
+    return m;
 }
 
 #endif

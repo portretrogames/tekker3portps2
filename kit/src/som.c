@@ -1,15 +1,16 @@
 /* kit/src/som.c — ver kit/som.h. */
 #include "kit/som.h"
+#include "kit/som_spu1.h"   /* interno da ps1/ (0.9.0) */
 
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <kernel.h>
 #include <sifrpc.h>
-#include <loadfile.h>
-#include <sbv_patches.h>
 #include <audsrv.h>
 #include "kit/diagnostico.h"     /* kit_relogio, kit_ms_desde */
+#include "kit/iop.h"
+#include "kit/saida.h"     /* 0.9.4: printf some com -DKIT_SEM_PRINTF */
 
 /* gerados por bin2c (kit/kit.mk): freesd do PS2SDK, audsrv de kit/iop/audsrv */
 extern unsigned char freesd_irx[], audsrv_irx[];
@@ -60,10 +61,12 @@ static int ligar(SifRpcClientData_t *c, unsigned sid, unsigned prazo_ms)
     }
 }
 
+/* 0.8.0: o carregamento é o de kit/iop.h (um só para o kit inteiro) */
 static int carregar(const char *nome, unsigned char *irx, unsigned int tam)
 {
-    int res = 0, id = SifExecModuleBuffer(irx, tam, 0, NULL, &res);
-    if (id < 0 || res == 1) {
+    int id, res;
+    if (kit_iop_carregar(nome, irx, tam, NULL, 0) != KIT_IRX_CARREGOU) {
+        kit_iop_ultimo(&id, &res);      /* mesmo texto da 0.7.1 */
         snprintf(estado, sizeof(estado), "som: %s falhou (id %d, res %d)", nome, id, res);
         printf("%s\n", estado);
         return 0;
@@ -85,10 +88,9 @@ int kit_som_iniciar(int freq)
     struct audsrv_fmt_t fmt;
     int r;
     if (pronto) return 1;
-    passo("SifInitRpc");
-    SifInitRpc(0);
+    passo("SifInitRpc");                 /* mesmos passos da 0.7.1 no log... */
     passo("sbv_patch_enable_lmb");
-    sbv_patch_enable_lmb();
+    kit_iop_preparar();                  /* ...feitos por kit/iop.h (uma vez por reinício) */
     passo("carregar freesd");            /* SifExecModuleBuffer (no host: o IOP não foi reiniciado) */
     if (!carregar("freesd", freesd_irx, size_freesd_irx)) return 0;
     passo("carregar audsrv");
@@ -268,10 +270,15 @@ int kit_spu1_enviar(const uint32_t *p, unsigned palavras)
     return 1;
 }
 
+/* 0.55.0: quantas vezes o jogo ficou parado aqui e por quanto tempo (unidade do kit_relogio), para medir */
+uint32_t kit_spu1_espera_n, kit_spu1_espera_ciclos;
+
 void kit_spu1_esperar(void)
 {
     uint32_t ini = kit_relogio();
     while (em_voo1 && kit_ms_desde(ini) < 1000u) nopdelay();
+    kit_spu1_espera_n++;
+    kit_spu1_espera_ciclos += kit_relogio() - ini;
 }
 
 int kit_spu1_resposta_nova(kit_spu1_resposta *r)

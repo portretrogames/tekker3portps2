@@ -1,5 +1,5 @@
 /*
- * kit/cartao.h — memory card do PS2 (módulo "cartao" do kit, 0.3.3).
+ * kit/cartao.h — memory card do PS2 (módulo "cartao" do kit, 0.3.3; kit_cartao_info 0.3.4).
  *
  * Carrega rom0:MCMAN e rom0:MCSERV (presentes em toda BIOS de PS2; combinam
  * com o rom0:SIO2MAN/PADMAN do módulo "controle", que tem de ser iniciado
@@ -23,11 +23,19 @@
 
 #include <stdint.h>
 
-/* Carrega os módulos e chama mcInit. 1 = pronto. */
+/* Carrega os módulos e chama mcInit. 1 = pronto. Com kit_controle_modulos_x(1) usa XMCMAN/XMCSERV (0.9.1). */
 int kit_cartao_iniciar(void);
 
 /* 1 se há memory card de PS2 formatado na porta (0 ou 1). */
 int kit_cartao_tem(int porta);
+
+/* (acréscimo do port do SOTN) Como kit_cartao_tem, dizendo se o cartão foi
+ * trocado desde a consulta anterior da porta (a 1ª depois do mcInit conta
+ * como trocado): 0 = o mesmo cartão de PS2 formatado, 1 = trocado (ou tirado
+ * e posto de novo), -1 = sem cartão de PS2 formatado, -2 = gravação em
+ * andamento (não consultou). A marca de "trocado" é a do mcGetInfo, a mesma
+ * que kit_cartao_tem consome: não intercale as duas na mesma porta. */
+int kit_cartao_info(int porta);
 
 /* Lê "/PASTA/ARQ" inteiro (até cap bytes). Devolve os bytes lidos,
  * -4 se o arquivo não existe, outro negativo em erro. */
@@ -51,7 +59,13 @@ void kit_cartao_passo(void);
 
 int kit_cartao_ocupado(void);
 /* Resultado da última gravação: 1 ok, 0 nenhuma terminou ainda, < 0 erro
- * (o código da libmc). */
+ * (o código da libmc, ou KIT_CARTAO_NAO_CONFERE).
+ * 0.15.0: cada arquivo gravado é relido e comparado com os dados antes de
+ * apagar a outra cópia (~NOME antes de apagar NOME; NOME antes de apagar
+ * ~NOME): um que não confere termina com KIT_CARTAO_NAO_CONFERE e a outra
+ * cópia continua no cartão. (Ideia do zelda3-ps2; o custo medido no PS2 se
+ * perde no tempo do cartão.) */
+enum { KIT_CARTAO_NAO_CONFERE = -100 };
 int kit_cartao_resultado(void);
 
 #endif

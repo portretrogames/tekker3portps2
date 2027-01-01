@@ -300,14 +300,17 @@ int audsrv_init()
  */
 int audsrv_available()
 {
-	if (writepos <= readpos)
-	{
-		return readpos - writepos;
-	}
+	/* Mudança do kit (Retrogames, 21/11/2026, port do SOTN): 4 bytes ficam
+	 * sempre livres, para escrita == leitura querer dizer só "vazia" (antes
+	 * a fila cheia até encostar também ficava com writepos == readpos e
+	 * audsrv_queued dizia 0). */
+	int livre, w = writepos, r = readpos;   /* uma leitura de cada */
+	if (w < r)
+		livre = r - w;
 	else
-	{
-		return (ringbuf_size - (writepos - readpos));
-	}
+		livre = ringbuf_size - (w - r);
+	livre -= 4;
+	return livre > 0 ? livre : 0;
 }
 
 /** Returns the number of bytes already in queue
@@ -336,7 +339,7 @@ int audsrv_queued()
  */
 int audsrv_wait_audio(int buflen)
 {
-	if (ringbuf_size < buflen)
+	if (ringbuf_size - 4 < buflen)   /* 4 bytes sempre livres (audsrv_available) */
 	{
 		/* this will never happen */
 		return AUDSRV_ERR_ARGS;
@@ -471,7 +474,14 @@ static void play_thread(void *arg)
 			format_changed = 0;
 		}
 
-		if (playing && upsampler != NULL)
+		/* Mudança do kit (Retrogames, 21/11/2026, port do SOTN): com menos de
+		 * um bloco na fila (o EE atrasou) toca silêncio e NÃO anda a leitura.
+		 * Antes o readpos passava do writepos: tocava som velho da fila e a
+		 * conta de audsrv_available/queued ficava errada até a fila se
+		 * acertar de novo (no console: falas e música picotando). */
+		/* bloco = o que o reamostrador lê (consumo + folga nas taxas reamostradas) */
+		int precisa = ringbuf_size / FILA_BLOCOS + (core1_freq == 48000 ? 0 : FOLGA_REAMOSTRA);
+		if (playing && upsampler != NULL && audsrv_queued() >= precisa)
 		{
 			/* Mudança do kit (Retrogames, 21/11/2026, 0.2.1): o bloco de entrada
 			 * (até 2048 bytes + folga do reamostrador) pode passar do fim

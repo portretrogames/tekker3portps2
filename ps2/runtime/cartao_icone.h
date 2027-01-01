@@ -1,4 +1,4 @@
-/* Gerado por tools/gerar_icone.py: icone do save no Memory Card do PS2.
+/* Gerado por kit/ferramentas/gerar_icone.py: icone do save no Memory Card do PS2.
  * Incluido so por cartao_ps2.c (os dados ficam aqui mesmo). */
 #ifndef PS2_CARTAO_ICONE_H
 #define PS2_CARTAO_ICONE_H

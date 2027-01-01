@@ -10,13 +10,13 @@ body:
 
         **Para anexar fotos, vídeos e arquivos:** arraste para a última caixa (ou clique nela e cole). Aceita imagens e vídeos curtos de até 10 MB e `.txt` e `.zip` de até 25 MB.
 
-        **O log ajuda muito:** baixe também o pacote de **depuração** da mesma versão, abra o `tekken3_depuracao.elf` pelo wLaunchELF, faça o erro acontecer e anexe o `tekken3_log.txt` que ele grava em `APPS/TEKKEN3/`, no pendrive.
+        **O log ajuda muito:** baixe também o pacote de **depuração** da [V60](https://github.com/portretrogames/tekker3portps2/releases/tag/V60) (só funciona com a abertura original: use o .bin do disco sem melhorar), abra o `tekken3_depuracao.elf` pelo wLaunchELF, faça o erro acontecer e anexe o `tekken3_log.txt` que ele grava em `APPS/TEKKEN3/`, no pendrive.
   - type: input
     id: versao
     attributes:
       label: Versão do port
       description: Aparece na tela de início e no nome do pacote.
-      placeholder: V60
+      placeholder: V65
     validations:
       required: true
   - type: dropdown
@@ -25,6 +25,7 @@ body:
       label: Como você abriu o jogo
       options:
         - OPL (aba Aplicativos)
+        - OPL (ISO na lista de jogos)
         - wLaunchELF / uLaunchELF
         - Outro (conte abaixo)
     validations:

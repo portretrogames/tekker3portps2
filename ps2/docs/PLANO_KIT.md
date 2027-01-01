@@ -32,6 +32,29 @@ Regras:
   armazenamento e diagnóstico; o Tekken usa o kit (`ps2/runtime/jogo.h`
   guarda nomes/versão). Testado: host e PCSX2 (exemplo `kit/exemplo` e
   Tekken com FORCAR_IOP). PS2 físico: pendente.
+- **Etapa 3 adiantada + começo da etapa 2 (02/12/2026, kit 0.4.0):** o kit
+  virou repositório próprio em `PORT RETROGAMES/PS2/ps2-port-kit` (histórico
+  do `kit/` trazido por `git subtree split`). **Uso interno por decisão do
+  Guilherme (02/12): não publicar no GitHub nem virar submódulo.** O `kit/` daqui
+  é **cópia** feita por `ps2-port-kit/ferramentas/sincronizar.sh` (origem em
+  `kit/ORIGEM.txt`); o `check.sh` acusa se a cópia for editada. **Corrigir o
+  kit sempre na base** e sincronizar. Camada PS1 começada: `kit/ps1/` com gte,
+  mdec, spu, pad, memory, codigo, cartao_ps1, `ram.h`, `io.h` (sem mudança;
+  ELF sem depuração **idêntico** ao de antes, `make test` ok). Ficam aqui por
+  usarem `quente.h`/`jogo.h`: gpu, gs_render, io.c, cdrom, bios_hle, ram.c,
+  interp, video_gs, som. O SOTN usa a mesma base PS2 (não a `ps1/`, licença).
+- **Etapa 2 FEITA na forma "mover sem mudar" (02/12/2026, kit 0.5.0):** o
+  resto (gpu, gs_render, video_gs, cdrom, som, bios_hle, io, ram, interp,
+  stubs, fast_memory.h, janela.h, quente.h, nativo_overlay.h) foi para
+  `kit/ps1/`. O que era do Tekken virou `#define` no `ps2/runtime/jogo.h`
+  (`JOGO_DISCO_NOMES`, `JOGO_DISCO_RESERVA`, `JOGO_CDDA_NOMES`,
+  `JOGO_PC_ESPERA_A/B/C`, `JOGO_PAD_VBLANK`). ELF sem depuração idêntico,
+  `make test` e `check.sh` ok. **Ainda não feitas** as correções previstas
+  antes da extração (leitura VRAM→CPU pela sombra, render-to-texture 4/8 bits,
+  sprites espelhados, custo por polígono): agora se fazem na base. O
+  `quente.h` e as posições de pilha foram medidos no Tekken; outro jogo pode
+  precisar medir de novo (`PS2_PILHA_*` aceitam `-D`). Próximo: provar a base
+  num segundo jogo (Yu-Gi-Oh ou um jogo novo pelo psxrecomp).
 
 ## Etapas
 - **Etapa 1 (baixo risco):** só três módulos, primeiro numa pasta do
@@ -73,6 +96,18 @@ Regras:
 | controle PS1 (SIO) | pad.* |
 | interpretador de overlays | interp.* |
 | testes de regressão | tests/ |
+
+- **0.12.0 (03/12/2026, Tekken V62):** o carregador do PS-X EXE foi para `kit/ps1/exe.c`, o que a
+  camada PS1 pede ao port está em `kit/ps1/jogo_ganchos.h`, e o Tekken usa as telas comuns do kit
+  (abertura, erro sem o disco, trapaças) em `runtime/telas.c` no lugar da `abertura.c` própria.
+  `comprimir_elf.sh` e `gerar_icone.py` agora são do kit (`tools/` tem só atalhos).
+- **AJUSTES (vídeo 240p/480p, 4:3/16:9, idioma) — plano, não feito:** a tela é fixa em 640 x 448 no
+  `kit/ps1/video_gs.c` (gsKit, entrelaçado). Para a tela AJUSTES do kit valer no Tekken: (1) o
+  `video_gs.c` aceitar o modo escolhido (240p progressivo e 480p) sem mudar o desenho do GS (a VRAM do PS1
+  fica no GS: medir se cabe no 480p); (2) guardar a escolha (o cartão do PS2 já tem a pasta
+  `TEKKEN3PS2`); (3) abrir as trapaças pela AJUSTES em vez da lista antes do jogo. Sem 16:9 (o jogo
+  desenha em 4:3: `sem_16_9 = 1`). Trapaças no meio do jogo (L2+R2+SELECT) ficam de fora: pausar o
+  jogo para a lista mexe nos timers do PS1 imitados.
 
 ## 3. O que fica em cada jogo
 - código gerado (gerado/), sementes de ponteiros

@@ -1,3 +1,4 @@
+# Entradas que o gerador não acha sozinho (tools/gerar.py): chamadas só por ponteiro.
 0x80029784
 0x800299E0
 0x80048E58
@@ -84,3 +85,4 @@
 0x80094D6C
 0x80094E40
 0x80095278
+0x8004007C   # destino da tabela de saltos em 8001A670 (31/12/2026)

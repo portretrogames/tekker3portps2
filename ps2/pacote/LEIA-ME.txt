@@ -6,6 +6,8 @@ O jogo NAO vem no pacote: use a imagem do SEU disco (versao americana, SLUS-0040
 
 MAIS FACIL: abra o Criar_Tekken3_PS2.html no navegador do computador, escolha a
 imagem do seu disco e ele grava tudo no pendrive (ou baixa um ZIP pronto).
+Ele tambem melhora a abertura do seu disco para 640x448 (leva alguns minutos;
+precisa de placa de video liberada no navegador). Sem isso vai a original.
 
 O QUE VAI NO PENDRIVE (FAT32 ou exFAT)
 
@@ -31,12 +33,23 @@ NO JOGO
 
 LIMITACOES (beta)
   - Em cenas pesadas um quadro ou outro cai para 30 por segundo.
-  - Sem vibracao. Por enquanto so como aplicativo (sem ISO).
+  - Sem vibracao.
+  - A ISO para o OPL (feita pelo criador) ainda nao foi testada num PS2.
 
 ACHOU UM ERRO?
   https://github.com/portretrogames/tekker3portps2/issues/new?template=erro.yml
-  Mande foto da tela e, se puder, o log do pacote de depuracao
-  (o ZIP que termina em _depuracao, na mesma pagina da versao).
+  Mande foto da tela e, se puder, o log do pacote de depuracao (o da V60:
+  https://github.com/portretrogames/tekker3portps2/releases/tag/V60).
+  Ele so funciona com a abertura original: use o .bin do disco sem melhorar.
 
 Tekken 3 (c) Bandai Namco Entertainment. Projeto de fas, gratuito, sem ligacao
 com a Bandai Namco.
+
+LICENCA
+  A rede que melhora a abertura e a realesr-general-x4v3, do Real-ESRGAN,
+  (c) 2021 Xintao Wang, licenca BSD-3.
+  Usa codigo do PSXRecomp, (c) 2026 Matthew Stanley, licenca PolyForm
+  Noncommercial 1.0.0 (gratuito, proibido vender):
+  https://polyformproject.org/licenses/noncommercial/1.0.0
+  Permissoes adicionais (doacoes):
+  https://github.com/mstan/psxrecomp/blob/master/PERMISSIONS.md

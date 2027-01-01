@@ -10,27 +10,22 @@
 #include "cpu_state.h"
 #include "ram.h"
 #include "nativo_overlay.h"
+#include "jogo_ganchos.h"
 #include "quente.h"
-
-static int executar(CPUState *cpu, void (*nat)(CPUState *))
-{
-    PS2_PILHA_EM(PS2_PILHA_NATIVAS);    /* quente.h: posição fixa no cache de dados */
-    nat(cpu);
-    return 1;
-}
 
 /* Chamado pelos ganchos gerados em build/r/nativo.c. */
 int ps2_nat_executar(CPUState *cpu, uint32_t ini, void (*nat)(CPUState *))
 {
     (void)ini;
-    return executar(cpu, nat);
+    PS2_PILHA_EM(PS2_PILHA_NATIVAS);    /* quente.h: posição fixa no cache de dados */
+    nat(cpu);
+    return 1;
 }
 
-/* V48: rotina de overlay (runtime/interp.c). */
+/* V48: rotina de overlay (kit/ps1/interp.c, ver jogo_ganchos.h). V62: o mesmo caminho das outras. */
 int ps2_nat_executar_overlay(CPUState *cpu, uint32_t ini, void (*nat)(CPUState *))
 {
-    (void)ini;
-    return executar(cpu, nat);
+    return ps2_nat_executar(cpu, ini, nat);
 }
 
 /* V55: valor devolvido pela lógica 8002AE58 no laço 800508C4 (s0): 1 = luta,

@@ -149,8 +149,8 @@
     <div class="card"><div class="ic">SOM</div><h3>Música, efeitos e vozes</h3><p>Músicas do disco, golpes, menus, as falas do round e dos personagens, no chip de som do PS2.</p></div>
     <div class="card"><div class="ic">2P</div><h3>Dois controles</h3><p>Modo VS com dois controles. O analógico esquerdo funciona como o direcional.</p></div>
     <div class="card"><div class="ic">SAVE</div><h3>Memory card do PS2</h3><p>CARD SAVE e CARD LOAD no menu OPTION. Fica na pasta <code>TEKKEN3PS2</code>, com ícone 3D no navegador do PS2.</p></div>
-    <div class="card"><div class="ic">VÍDEOS</div><h3>Vídeos do disco</h3><p>A abertura e os outros vídeos são decodificados no PS2, com som.</p></div>
-    <div class="card"><div class="ic">CRIADOR</div><h3>Pronto em poucos cliques</h3><p>O criador no navegador confere a imagem do seu disco e grava tudo no pendrive para abrir pelo OPL.</p></div>
+    <div class="card"><div class="ic">VÍDEOS</div><h3>Abertura em alta resolução</h3><p>O criador melhora a abertura do seu disco para 640×448, no seu computador. Os outros vídeos tocam como no original.</p></div>
+    <div class="card"><div class="ic">CRIADOR</div><h3>Pronto em poucos cliques</h3><p>O criador no navegador confere a imagem do seu disco e grava tudo no pendrive para abrir pelo OPL: aplicativo, ISO ou os dois.</p></div>
   </div>
 </div></section>
 
@@ -163,8 +163,9 @@
       <ol>
         <li>Abra o <a href="criador.html">Criador Tekken 3 PS2</a> no computador (também vem no pacote como <code>Criar_Tekken3_PS2.html</code>).</li>
         <li>Escolha a imagem do seu disco (<code>.bin</code>/<code>.cue</code>): ele confere se é o Tekken 3 americano e acerta as faixas.</li>
+        <li>Escolha o formato e, se quiser, deixe marcada a <b>Abertura em alta resolução</b>. Ela leva alguns minutos e precisa de um navegador com acesso à placa de vídeo (testado no Chrome). Sem isso, vai a abertura original.</li>
         <li>No Chrome e no Edge ele grava direto no pendrive; nos outros navegadores baixa um ZIP para extrair na raiz do pendrive.</li>
-        <li>No OPL, abra <b>Aplicativos → Tekken 3 (port nativo)</b>.</li>
+        <li>No OPL, abra <b>Aplicativos → Tekken 3 (port nativo)</b>; a ISO aparece na lista de jogos do USB.</li>
       </ol>
       <div class="note">Tudo acontece no seu computador: nada é enviado para a internet.</div>
     </div>
@@ -202,10 +203,11 @@
       <tr><td>Lutas a 60 imagens/s</td><td class="st ok">Quase sempre</td></tr>
       <tr><td>Música, efeitos e vozes</td><td class="st ok">Funciona</td></tr>
       <tr><td>Vídeos do disco</td><td class="st ok">Funciona</td></tr>
+      <tr><td>Abertura em 640×448 (pelo criador)</td><td class="st ok">Funciona</td></tr>
       <tr><td>Dois controles e analógico</td><td class="st ok">Funciona</td></tr>
       <tr><td>Memory card</td><td class="st ok">Funciona</td></tr>
       <tr><td>Vibração</td><td class="st w">Ainda não</td></tr>
-      <tr><td>ISO na lista de jogos do OPL</td><td class="st w">Ainda não</td></tr>
+      <tr><td>ISO na lista de jogos do OPL</td><td class="st w">Feita pelo criador, ainda não testada num PS2</td></tr>
     </table>
   </div>
   <div>
@@ -227,7 +229,7 @@
       <h3>Como mandar um bom relato</h3>
       <ol>
         <li>Tire uma <b>foto da tela</b> com o erro (ou grave um vídeo curto).</li>
-        <li>Para o <b>log</b>: baixe também o pacote de <b>depuração</b> da mesma versão (na mesma página da release), coloque o <code>tekken3_depuracao.elf</code> em <code>APPS/TEKKEN3/</code> e abra pelo wLaunchELF. Faça o erro acontecer, desligue e pegue o <code>tekken3_log.txt</code> que aparece na mesma pasta. <kbd>L3</kbd>+<kbd>R3</kbd> mostra e esconde o painel com as imagens por segundo.</li>
+        <li>Para o <b>log</b>: baixe também o pacote de <b>depuração</b>, na <a href="https://github.com/portretrogames/tekker3portps2/releases/tag/V60">página da V60</a> (ele só funciona com a abertura original: use o .bin do disco sem melhorar), coloque o <code>tekken3_depuracao.elf</code> em <code>APPS/TEKKEN3/</code> e abra pelo wLaunchELF. Faça o erro acontecer, desligue e pegue o <code>tekken3_log.txt</code> que aparece na mesma pasta. <kbd>L3</kbd>+<kbd>R3</kbd> mostra e esconde o painel com as imagens por segundo.</li>
         <li>Clique em <b>Reportar erro</b>, preencha o formulário e <b>arraste</b> as fotos, os vídeos e o log para a última caixa.</li>
       </ol>
     </div>
@@ -246,6 +248,7 @@
     <div class="card"><h3>Guilherme Soti · Retrogames Patos de Minas</h3><p>Ideia, direção e todos os testes num PS2 de verdade.</p></div>
     <div class="card"><h3>Claude</h3><p>Desenvolvimento da camada PS2 (gráficos, 3D, vídeo, CD, som, controles e memory card) e documentação.</p></div>
     <div class="card"><h3>O jogo em C</h3><p>PSXRecomp (mstan, licença PolyForm Noncommercial 1.0.0) e <a href="https://github.com/FishB0nes98/Tekken3Recompiled">Tekken3Recompiled</a> (FishB0nes98).</p></div>
+    <div class="card"><h3>Abertura</h3><p>A rede que melhora a imagem é a realesr-general-x4v3, do <a href="https://github.com/xinntao/Real-ESRGAN">Real-ESRGAN</a> (Xintao Wang, licença BSD-3).</p></div>
     <div class="card"><h3>Ferramentas do PS2</h3><p><a href="https://github.com/ps2dev/ps2dev">ps2dev</a>, <a href="https://github.com/ps2dev/ps2sdk">PS2SDK</a>, <a href="https://github.com/ps2dev/gsKit">gsKit</a> e o <a href="https://github.com/ps2homebrew/Open-PS2-Loader">OPL</a>.</p></div>
   </div>
 </div></section>

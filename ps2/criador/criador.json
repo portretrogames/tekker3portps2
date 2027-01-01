@@ -1,0 +1,14 @@
+{
+  "titulo": "Tekken 3",
+  "title_cfg": "Tekken 3 (port nativo)",
+  "nome_arquivo": "Tekken3",
+  "pasta": "TEKKEN3",
+  "elf": "tekken3.elf",
+  "iso_id": "TEKN_003.01",
+  "iso_nome": "Tekken 3 (port nativo)",
+  "iso_volume": "TEKKEN3_PS2",
+  "abertura": { "arquivo": "TEKKEN3.BIN", "inicio": 232356, "quadros": 1950, "largura": 256, "altura": 224, "adiante_kb": 2540 },
+  "site": "https://portretrogames.github.io/tekker3portps2/",
+  "issues": "https://github.com/portretrogames/tekker3portps2/issues/new?template=erro.yml",
+  "aviso_legal": "Tekken 3 © Bandai Namco Entertainment. Este arquivo não contém o jogo: ele usa a sua cópia. Projeto de fãs, gratuito, sem ligação com a Bandai Namco."
+}

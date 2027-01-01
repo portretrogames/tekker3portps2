@@ -4,6 +4,9 @@
 #include "kit/armazenamento.h"
 #include "kit/controle.h"
 #include "kit/diagnostico.h"
+#ifdef EXEMPLO_PERFIL
+#include "kit/perfil.h"
+#endif
 
 int main(int argc, char *argv[])
 {
@@ -19,6 +22,9 @@ int main(int argc, char *argv[])
     kit_log_iniciar(log);
     fputs(kit_arm_mensagens(), stdout);
     kit_controle_iniciar(1);
+#ifdef EXEMPLO_PERFIL
+    kit_perfil_liga(8000);   /* 4 s de amostras; o resumo sai no log (make PERFIL=1) */
+#endif
 
     for (i = 0; i < 10; i++) {
         ini = kit_relogio();

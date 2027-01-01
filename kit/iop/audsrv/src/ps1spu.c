@@ -14,10 +14,27 @@
  *   os endereços do PS1 (em unidades de 8 bytes) viram bytes + base;
  * - a SPU2 roda a 48 kHz e a do PS1 a 44,1 kHz: a afinação (PITCH) é
  *   multiplicada por 44100/48000 (os envelopes andam ~9% mais rápido);
- * - reverberação: ainda não (os registradores ficam guardados); o efeito do
- *   núcleo 0 fica desligado para não escrever na área das amostras. O Tekken 3
- *   não usa (log do port: 0 escritas em 1DC0-1DFF, EON sempre 0). Mapeamento
- *   conferido para quem precisar: ps2/README.md do Tekken 3, "Som".
+ * - reverberação (0.23.0): a SPU2 tem o mesmo eco do PS1. Os 22 endereços de
+ *   1DC0-1DFE (dAPF1, dAPF2, mLSAME ... mRAPF2) vão, na mesma ordem, para os
+ *   pares hi/lo de 0x2E4-0x33A do núcleo 0, em meias-palavras (valor do PS1,
+ *   em unidades de 8 bytes, x 4); os 10 coeficientes (vIIR, vCOMB1-4, vWALL,
+ *   vAPF1/2, vLIN/vRIN) vão direto para 0x774-0x786; a área de trabalho
+ *   começa em ESA = (PS1SPU_BASE + mBASE x 8) / 2 e acaba no fim da RAM do
+ *   PS1 (EEA = 7: 0x7FFFF meias-palavras); EON -> VMIXEL/VMIXER; 1D84/1D86 ->
+ *   EVOLL/EVOLR; bit 7 do SPUCNT -> bit 7 do ATTR (efeito ligado). O efeito só
+ *   liga depois de o jogo dar o mBASE (antes disso o ESA da SPU2 pode cair na
+ *   área das amostras). O eco fica ~8% mais curto (a SPU2 roda o efeito a
+ *   24 kHz e o PS1 a 22,05 kHz). Mapeamento conferido no spu2regs.h do ps2sdk
+ *   (a posição é que vale: o 17º e o 18º têm os nomes trocados lá).
+ * - eco do CD (bit 2 do SPUCNT): no PS1 o som do CD (XA) também pode entrar no
+ *   eco. Aqui o "CD" é o PCM do audsrv, que entra no núcleo 1 (o núcleo 0 só
+ *   tem as vozes). O núcleo 1 ganha uma cópia da mesma reverberação (mesmos
+ *   registradores; área de trabalho do mesmo tamanho no fim da RAM da SPU2,
+ *   0x180000 + mBASE x 8 até 0x1FFFFF, zerada ao trocar o mBASE). O efeito do
+ *   núcleo 1 segue o bit 7 como o do núcleo 0; o bit 2 liga só a entrada
+ *   molhada do PCM (MMIX bits 5/4): desligado, o eco que já estava lá some
+ *   aos poucos, como no PS1 (revisão: desligar o efeito deixaria a área
+ *   parada sendo lida em laço). A saída do núcleo 0, já com eco, entra só seca.
  *
  * Servidor RPC próprio (AUDSRV_PS1_SID, rpc_server.c): o SIF RPC só aguenta
  * uma chamada em andamento por servidor, e o PCM do audsrv vai ao mesmo
@@ -48,6 +65,7 @@
 #include <thbase.h>
 #include <sysclib.h>
 #include <libsd.h>
+#include <spu2regs.h>
 #include <audsrv.h>
 #include "spu.h"
 #include "audsrv_internal.h"
@@ -65,7 +83,9 @@ static u32 pmon, non, eon;          /* máscaras de 24 bits montadas das metades
  * que não é múltiplo de 4 e o IOP do console travava ao carregar o audsrv
  * (zera a .bss a partir do fim da .data com escritas de 4 bytes; o PCSX2
  * aceita). spucnt começa em iniciar(). */
-static u16 reverb[32], reverb_base, spucnt, evol[2], mvol[2];
+static u16 spucnt, mvol[2];
+static int base_ok;                  /* o jogo já deu o mBASE: o efeito pode ligar */
+static u16 mmix1;                    /* MMIX do núcleo 1 sem os bits 5/4 (eco do PCM) */
 static u32 pend_kon, pend_koff;     /* KON/KOFF acumulados no pacote */
 static int gravou_chave;             /* já houve KON/KOFF (fica 1: custa só 25 us por pacote com chave) */
 static int transferir(u32 end, u32 tam);
@@ -79,9 +99,14 @@ static void iniciar(void)
 	sceSdSetSwitch(SD_CORE_0 | SD_SWITCH_NON, 0);
 	sceSdSetSwitch(SD_CORE_0 | SD_SWITCH_VMIXL, 0xFFFFFF);   /* todas as vozes na saída seca */
 	sceSdSetSwitch(SD_CORE_0 | SD_SWITCH_VMIXR, 0xFFFFFF);
-	sceSdSetSwitch(SD_CORE_0 | SD_SWITCH_VMIXEL, 0);         /* sem reverberação por enquanto */
+	sceSdSetSwitch(SD_CORE_0 | SD_SWITCH_VMIXEL, 0);         /* EON: nenhuma voz no eco até o jogo dizer */
 	sceSdSetSwitch(SD_CORE_0 | SD_SWITCH_VMIXER, 0);
 	sceSdSetCoreAttr(SD_CORE_0 | SD_CORE_EFFECT_ENABLE, 0);
+	*SD_A_EEA_HI(0) = 7;                                      /* fim da área: fim da RAM do PS1 */
+	sceSdSetCoreAttr(SD_CORE_1 | SD_CORE_EFFECT_ENABLE, 0);   /* eco do CD (PCM): até o jogo dizer */
+	*SD_A_EEA_HI(1) = 0xF;                                    /* fim da RAM da SPU2 */
+	sceSdSetParam(SD_CORE_1 | SD_PARAM_EVOLL, 0);
+	sceSdSetParam(SD_CORE_1 | SD_PARAM_EVOLR, 0);
 	sceSdSetParam(SD_CORE_0 | SD_PARAM_EVOLL, 0);
 	sceSdSetParam(SD_CORE_0 | SD_PARAM_EVOLR, 0);
 	/* MMIX (como no PCSX2): bits 11/10 = vozes na saída seca L/R, 9/8 = na
@@ -89,7 +114,10 @@ static void iniciar(void)
 	 * (bits 3/2, a saída do núcleo 0) sem mexer no resto do audsrv. */
 	sceSdSetParam(SD_CORE_0 | SD_PARAM_MMIX, 0xF00);
 	m = sceSdGetParam(SD_CORE_1 | SD_PARAM_MMIX);   /* 0xFFC depois do sceSdInit: já tem */
-	sceSdSetParam(SD_CORE_1 | SD_PARAM_MMIX, m | 0x00C);
+	/* núcleo 1: o PCM (bits 7/6 seco, 5/4 molhado) e a saída do núcleo 0
+	 * (bits 3/2) só seca, sem os bits 1/0: ela já traz o eco das vozes */
+	mmix1 = (u16)((m | 0x0CCu) & ~0x033u);
+	sceSdSetParam(SD_CORE_1 | SD_PARAM_MMIX, mmix1);
 	/* 0.3.2: zera a memória do PS1 na SPU2. No console ela vem com o que o
 	 * OPL/navegador deixou (o PCSX2 zera): uma voz numa área que o jogo não
 	 * preencheu tocava ruído. Antes do volume principal, e o último bloco
@@ -157,12 +185,79 @@ static void chave(u32 tipo, u32 bits)
  * (SD_CORE_NOISE_CLK): no PCSX2 ele estragou o ATTR (c000 -> 80ff -> 41be),
  * ligando os bits de DMA, e toda sceSdVoiceTrans passou a devolver -1. */
 #define ATTR_NUCLEO0 ((volatile u16 *)0xBF90019Au)
+#define ATTR_NUCLEO1 ((volatile u16 *)0xBF90059Au)
 static void ruido(u32 clk)
 {
 	int estado;
 	CpuSuspendIntr(&estado);
 	*ATTR_NUCLEO0 = (u16)((*ATTR_NUCLEO0 & ~0x3F00u) | (clk << 8));
 	CpuResumeIntr(estado);
+}
+
+/* Reverberação (0.23.0, ver o começo do arquivo) */
+#define REG_SPU2(o) ((volatile u16 *)(0xBF900000u + (o)))
+#define ECO1_DESLOC 0x80000u   /* meias-palavras: área do núcleo 1 = a do núcleo 0 + 1 MB */
+
+/* Liga o efeito dos dois núcleos com o bit 7 do SPUCNT e o mBASE já dado;
+ * o bit 2 põe o PCM (o "CD") na entrada molhada do núcleo 1. */
+static void efeito(void)
+{
+	int estado, liga = base_ok && (spucnt & 0x80u);
+	CpuSuspendIntr(&estado);
+	*ATTR_NUCLEO0 = (u16)((*ATTR_NUCLEO0 & ~0x80u) | (liga ? 0x80u : 0u));
+	*ATTR_NUCLEO1 = (u16)((*ATTR_NUCLEO1 & ~0x80u) | (liga ? 0x80u : 0u));
+	CpuResumeIntr(estado);
+	sceSdSetParam(SD_CORE_1 | SD_PARAM_MMIX, (u16)(mmix1 | ((spucnt & 0x04u) ? 0x030u : 0u)));
+}
+
+/* mBASE (1DA2): início da área de trabalho. Troca com o efeito desligado. */
+static void area_eco(u16 v)
+{
+	u32 esa = (PS1SPU_BASE + (u32)v * 8u) / 2u;   /* meias-palavras */
+	u32 esa1 = esa + ECO1_DESLOC, a, t;
+	int estado;
+	CpuSuspendIntr(&estado);
+	*ATTR_NUCLEO0 = (u16)(*ATTR_NUCLEO0 & ~0x80u);
+	*ATTR_NUCLEO1 = (u16)(*ATTR_NUCLEO1 & ~0x80u);
+	*SD_A_ESA_HI(0) = (u16)((esa >> 16) & 0xFu);
+	*SD_A_ESA_LO(0) = (u16)esa;
+	*SD_A_ESA_HI(1) = (u16)((esa1 >> 16) & 0xFu);
+	*SD_A_ESA_LO(1) = (u16)esa1;
+	CpuResumeIntr(estado);
+	/* a área do núcleo 1 não é RAM do jogo: zera aqui (no console vem com
+	 * lixo, que sairia como ruído no eco). Do PS1 o jogo zera a dele. */
+	memset(trans_buf, 0, sizeof(trans_buf));
+	/* do bloco de 64 bytes que contém o início (o DMA anda de 64 em 64) */
+	for (a = ((u32)v * 8u) & ~63u; a < PS1SPU_TAM; a += t) {
+		t = PS1SPU_TAM - a < sizeof(trans_buf) ? PS1SPU_TAM - a : sizeof(trans_buf);
+		if (transferir(ECO1_DESLOC * 2u + a, t))
+			sceSdVoiceTransStatus(AUDSRV_VOICE_DMA_CH, 1);
+		else
+			resposta[14]++;
+	}
+	base_ok = 1;
+	efeito();
+}
+
+/* 1DC0-1DFE: i = (endereço - 0x1DC0) / 2. Endereços: 0, 1 e 10..29;
+ * coeficientes: 2..9 e 30, 31. */
+static void reg_eco(u32 i, u16 v)
+{
+	int estado;
+	if (i < 2u || (i >= 10u && i < 30u)) {
+		u32 n = i < 2u ? i : i - 8u;          /* posição entre os 22 endereços */
+		u32 a = (u32)v * 4u;                  /* 8 bytes -> meias-palavras */
+		CpuSuspendIntr(&estado);
+		*REG_SPU2(0x2E4u + n * 4u) = (u16)((a >> 16) & 0xFu);   /* núcleo 0 */
+		*REG_SPU2(0x2E6u + n * 4u) = (u16)a;
+		*REG_SPU2(0x6E4u + n * 4u) = (u16)((a >> 16) & 0xFu);   /* núcleo 1 */
+		*REG_SPU2(0x6E6u + n * 4u) = (u16)a;
+		CpuResumeIntr(estado);
+	} else {
+		u32 n = i < 10u ? i - 2u : i - 22u;   /* posição entre os 10 coeficientes */
+		*REG_SPU2(0x774u + n * 2u) = v;       /* núcleo 0 */
+		*REG_SPU2(0x79Cu + n * 2u) = v;       /* núcleo 1 (0x760 + 40 + 0x14) */
+	}
 }
 
 /* Afinação: 0x1000 = taxa da SPU (44,1 kHz no PS1, 48 kHz na SPU2). */
@@ -198,23 +293,28 @@ static void registrador(u32 off, u16 v, u32 *kon)
 	switch (off) {
 	case 0xD80: mvol[0] = v; aplicar_mvol(); break;
 	case 0xD82: mvol[1] = v; aplicar_mvol(); break;
-	case 0xD84: evol[0] = v; break;     /* reverberação: guardado */
-	case 0xD86: evol[1] = v; break;
+	case 0xD84: sceSdSetParam(SD_CORE_0 | SD_PARAM_EVOLL, v); sceSdSetParam(SD_CORE_1 | SD_PARAM_EVOLL, v); break;
+	case 0xD86: sceSdSetParam(SD_CORE_0 | SD_PARAM_EVOLR, v); sceSdSetParam(SD_CORE_1 | SD_PARAM_EVOLR, v); break;
 	case 0xD88: chave(1u, v); *kon |= v; break;
 	case 0xD8A: chave(1u, (u32)(v & 0xFFu) << 16); *kon |= (u32)(v & 0xFFu) << 16; break;
 	case 0xD8C: chave(2u, v); break;
 	case 0xD8E: chave(2u, (u32)(v & 0xFFu) << 16); break;
 	case 0xD90: case 0xD92: mascara(&pmon, off == 0xD92, v); sceSdSetSwitch(SD_CORE_0 | SD_SWITCH_PMON, pmon & ~1u); break;
 	case 0xD94: case 0xD96: mascara(&non, off == 0xD96, v); sceSdSetSwitch(SD_CORE_0 | SD_SWITCH_NON, non); break;
-	case 0xD98: case 0xD9A: mascara(&eon, off == 0xD9A, v); break;   /* reverberação: guardado */
-	case 0xDA2: reverb_base = v; break;
+	case 0xD98: case 0xD9A:
+		mascara(&eon, off == 0xD9A, v);
+		sceSdSetSwitch(SD_CORE_0 | SD_SWITCH_VMIXEL, eon);
+		sceSdSetSwitch(SD_CORE_0 | SD_SWITCH_VMIXER, eon);
+		break;
+	case 0xDA2: area_eco(v); break;
 	case 0xDAA:
 		spucnt = v;
 		ruido((v >> 8) & 0x3Fu);
 		aplicar_mvol();
+		efeito();
 		break;
 	default:
-		if (off >= 0xDC0u && off < 0xE00u) reverb[(off - 0xDC0u) >> 1] = v;
+		if (off >= 0xDC0u && off < 0xE00u) reg_eco((off - 0xDC0u) >> 1, v);
 		break;
 	}
 }
@@ -271,6 +371,5 @@ void *ps1spu_comandos(u32 *p, int bytes)
 		resposta[1 + voz / 2] = sceSdGetParam(SD_VOICE(SD_CORE_0, voz) | SD_VPARAM_ENVX) |
 		                        ((u32)sceSdGetParam(SD_VOICE(SD_CORE_0, voz + 1) | SD_VPARAM_ENVX) << 16);
 	resposta[13]++;
-	(void)reverb; (void)reverb_base; (void)evol; (void)eon;
 	return resposta;
 }

@@ -1,0 +1,2 @@
+ps2-port-kit v0.70.0-4-g5a90d4f (2027-01-01) — sem snes/
+Cópia gerada por ferramentas/sincronizar.sh — não editar aqui; corrigir na base.

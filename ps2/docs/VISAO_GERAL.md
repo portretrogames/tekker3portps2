@@ -26,11 +26,11 @@ runtime, o kit, os testes e as decisões.
 
 ## 2. Forma do código gerado (descrição)
 
-- ~121 mil instruções do PS1 → 45 arquivos `SLUS_004.02_full_NN.c` com
-  funções `void func_8XXXXXXX(CPUState* cpu)` (texto EE ~8,4 MB).
+- ~121 mil instruções do PS1 → 42 arquivos `SLUS_004.02_full_NN.c` com
+  funções `void func_8XXXXXXX(CPUState* cpu)` (ver CORTE-DO-GERADO.md).
 - Cada instrução vira C sobre `cpu->gpr[]`; loads/stores chamam
   `psx_read_word`/`cpu->write_word`, que o port troca por versões inline
-  (`ps2/runtime/fast_memory.h`).
+  (`kit/ps1/fast_memory.h`).
 - Todo desvio chama `psx_check_interrupts_at(cpu, alvo)` (o port reduziu a
   um decremento; a checagem real roda a cada 256 desvios).
 - **Modelo CPS:** `jal`/`jr $ra` não são chamadas C; a função grava
@@ -50,30 +50,36 @@ runtime, o kit, os testes e as decisões.
 
 | caminho | conteúdo |
 |---|---|
-| `ps2/runtime/` | runtime PS1→PS2 (≈5.700 linhas C) |
-| `ps2/runtime/jogo.h` | o que é só do Tekken: nomes de arquivo, pasta, versão |
-| `kit/` | **ps2-port-kit**: controle, armazenamento (USB/host), diagnóstico (log) — reutilizável |
+| `ps2/runtime/` | só o que é do Tekken: `jogo.h`, `main.c`, `abertura.*`, `cartao_ps2.c` + `cartao_icone.h`, `nativo_ganchos.c` |
+| `ps2/runtime/jogo.h` | nomes de arquivo, pasta, versão e a configuração da camada PS1 (`JOGO_DISCO_NOMES`, `JOGO_CDDA_NOMES`, `JOGO_PC_ESPERA_A/B/C`, `JOGO_PAD_VBLANK`...) |
+| `kit/` | **cópia** do ps2-port-kit (base em `PORT RETROGAMES/PS2/ps2-port-kit`, origem em `kit/ORIGEM.txt`; não editar aqui): controle, armazenamento (USB/host), cartão, som/audsrv, diagnóstico |
+| `kit/ps1/` | camada PS1 do kit (desde o 0.5.0, 02/12/2026): todo o runtime PS1→PS2 |
 | `ps2/tests/` | testes no PC (`make test`, gcc + ASan/UBSan em parte) |
 | `ps2/tools/` | geração do código, teste no PCSX2 Linux, transformação do gerado |
 | `ps2/docs/` | `PS2_REAL.md`, `PCSX2_LINUX.md`, `PLANO_KIT.md`, este arquivo; `historico/` |
 
 ### Módulos do runtime
-| arquivo | papel |
-|---|---|
-| `main.c` | boot (kit), loader do SLUS (arquivo ou de dentro do .bin via ISO9660/SYSTEM.CNF), laço de despacho |
-| `ram.h`, `fast_memory.h`, `memory.c`, `codigo.c` | RAM do PS1 (2 MB + espelhos), scratchpad, I/O, detecção de código sobrescrito (grânulos de 64 B) |
-| `io.c` | IRQ, timers, DMA (GPU listas encadeadas, OTC, CD, MDEC), orçamento de GPU, pulo de redesenho, detecção de listas em ciclo |
-| `bios_hle.c` | BIOS em C (A0/B0/C0, eventos, exceções, VBlank entregue ao jogo) |
-| `gpu.c` | GPU do PS1 (comandos GP0/GP1; sombra da VRAM em software) |
-| `gs_render.c`, `video_gs.c` | desenho no **GS** do PS2 (VRAM do PS1 no GS, PSMCT16, CLUT, blending), apresentação, painel, diagnóstico por VBlank |
-| `gte.c` | GTE (coprocessador geométrico) em C |
-| `mdec.c` | decodificador de vídeo (RLE, IDCT, YUV) |
-| `cdrom.c` | controlador do CD; lê o `.bin` com **leitura antecipada assíncrona** (fileXio NOWAIT, 2 buffers de 32 setores) |
-| `pad.c` | protocolo SIO do controle do PS1 (alimentado pelo kit) |
-| `interp.c` | interpretador MIPS para overlays |
-| `nativo_overlay.h` | tabela das rotinas de overlay em C nativo (usada por `interp.c` e pelo `build/r/nativo.c`) |
-| `stubs.c` | ligações com o código gerado (syscall, desvios desconhecidos, amostragem de perfil) |
-| `trace_fmv.c` | rastreio do vídeo (MDEC, DMA, anel do CD) no log, só com `make TRACE_FMV=1` |
+| arquivo | onde | papel |
+|---|---|---|
+| `main.c` | `ps2/runtime/` | boot (kit), SLUS pelo `kit/ps1/exe.c` (arquivo ou de dentro do .bin via ISO9660/SYSTEM.CNF; V62), laço de despacho |
+| `telas.c` | `ps2/runtime/` | V62: as telas do kit (abertura com a logo 3D, "Jogo não encontrado", lista de trapaças) ligadas ao vídeo, controle e som; trapaças escritas na RAM a cada quadro |
+| `cartao_ps2.c` | `ps2/runtime/` | onde o memory card do PS1 imitado fica no PS2 (`mc0:/TEKKEN3PS2`) |
+| `nativo_ganchos.c` | `ps2/runtime/` | ligação das rotinas do jogo em C nativo (`tools/nativo.py`) |
+| `ram.h`, `ram.c`, `janela.h`, `fast_memory.h`, `memory.c`, `codigo.c`, `quente.h` | `kit/ps1/` | RAM do PS1 (2 MB + espelhos), scratchpad, I/O, detecção de código sobrescrito (grânulos de 64 B), lugar fixo no cache |
+| `io.c` | `kit/ps1/` | IRQ, timers, DMA (GPU listas encadeadas, OTC, CD, MDEC), orçamento de GPU, pulo de redesenho, detecção de listas em ciclo |
+| `bios_hle.c` | `kit/ps1/` | BIOS em C (A0/B0/C0, eventos, exceções, VBlank entregue ao jogo) |
+| `gpu.c` | `kit/ps1/` | GPU do PS1 (comandos GP0/GP1; sombra da VRAM em software) |
+| `gs_render.c`, `video_gs.c` | `kit/ps1/` | desenho no **GS** do PS2 (VRAM do PS1 no GS, PSMCT16, CLUT, blending), apresentação |
+| `gte.c` | `kit/ps1/` | GTE (coprocessador geométrico) em C |
+| `mdec.c` | `kit/ps1/` | decodificador de vídeo (RLE, IDCT, YUV) |
+| `cdrom.c` | `kit/ps1/` | controlador do CD; lê o `.bin` com **leitura antecipada assíncrona** (fileXio NOWAIT, 2 buffers de 32 setores) |
+| `spu.c`, `som.c` | `kit/ps1/` | SPU do PS1 tocada na SPU2; música XA e CD-DA pelo audsrv |
+| `pad.c` | `kit/ps1/` | protocolo SIO do controle do PS1 (alimentado pelo kit) |
+| `cartao_ps1.c` | `kit/ps1/` | memory card do PS1 imitado (imagem .mcr de 128 KB) |
+| `interp.c` | `kit/ps1/` | interpretador MIPS para overlays |
+| `nativo_overlay.h` | `kit/ps1/` | tabela das rotinas de overlay em C nativo (usada por `interp.c` e pelo `build/r/nativo.c`) |
+| `stubs.c` | `kit/ps1/` | ligações com o código gerado (syscall, desvios desconhecidos) |
+| `trace_fmv.c`, painel, perfis | só no ramo `depuracao` | rastreio do vídeo e medidas (a `main` não tem) |
 
 ## 4. Estado atual
 

@@ -6,6 +6,7 @@
 #include <sifrpc.h>
 #include <loadfile.h>
 #include <libpad.h>
+#include "kit/saida.h"     /* 0.9.4: printf some com -DKIT_SEM_PRINTF */
 
 static char buf_porta[2][256] __attribute__((aligned(64)));
 static int  aberta[2];
@@ -37,6 +38,11 @@ static void pedir_analogico(int porta)
     modo_pedido[porta] = 1;     /* pedido, já analógico, recusado 3x ou sem DualShock */
 }
 
+static int pedir_x, usa_x;        /* 0.9.1: módulos X da BIOS (ver kit/controle.h) */
+void kit_controle_modulos_x(int sim) { pedir_x = sim != 0; }
+static int sio2_carregado;        /* XSIO2MAN ou SIO2MAN já no IOP */
+int kit_controle_usa_x(void) { return (pedir_x && !sio2_carregado) ? -1 : usa_x; }
+
 int kit_controle_iniciar(int portas)
 {
     /* 0.2.1: carregar SIO2MAN/PADMAN e chamar padInit de novo trava o libpad:
@@ -49,13 +55,19 @@ int kit_controle_iniciar(int portas)
     if (!pad_ok) {
         sceSifInitRpc(0);
         if (!sio2man_ok) {
-            r = SifLoadModule("rom0:SIO2MAN", 0, NULL);
-            if (r < 0) { printf("controle: SIO2MAN falhou (%d)\n", r); return 0; }
+            if (pedir_x && SifLoadModule("rom0:XSIO2MAN", 0, NULL) >= 0) {
+                usa_x = 1;                     /* XPADMAN e XMCMAN/XMCSERV daqui em diante */
+            } else {
+                if (pedir_x) printf("controle: BIOS sem XSIO2MAN, usando os modulos comuns\n");
+                r = SifLoadModule("rom0:SIO2MAN", 0, NULL);
+                if (r < 0) { printf("controle: SIO2MAN falhou (%d)\n", r); return 0; }
+            }
             sio2man_ok = 1;
+            sio2_carregado = 1;
         }
         if (!padman_ok) {
-            r = SifLoadModule("rom0:PADMAN", 0, NULL);
-            if (r < 0) { printf("controle: PADMAN falhou (%d)\n", r); return 0; }
+            r = SifLoadModule(usa_x ? "rom0:XPADMAN" : "rom0:PADMAN", 0, NULL);
+            if (r < 0) { printf("controle: %s falhou (%d)\n", usa_x ? "XPADMAN" : "PADMAN", r); return 0; }
             padman_ok = 1;
         }
         r = padInit(0);

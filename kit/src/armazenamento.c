@@ -7,10 +7,9 @@
 #include <string.h>
 #include <kernel.h>
 #include <sifrpc.h>
-#include <loadfile.h>
-#include <iopcontrol.h>
-#include <sbv_patches.h>
 #include "kit/diagnostico.h"     /* kit_relogio, kit_ms_desde */
+#include "kit/iop.h"
+#include "kit/saida.h"     /* 0.9.4: printf some com -DKIT_SEM_PRINTF */
 extern int fileXioInit(void);     /* o header do fileXio proíbe uso junto da newlib */
 
 static char mensagens[1024];
@@ -34,15 +33,17 @@ extern unsigned char iomanX_irx[], fileXio_irx[], usbd_irx[], bdm_irx[],
 extern unsigned int size_iomanX_irx, size_fileXio_irx, size_usbd_irx, size_bdm_irx,
                     size_bdmfs_fatfs_irx, size_usbmass_bd_irx;
 
+/* 0.8.0: carregar/reiniciar o IOP saíram para kit/iop.h (um só para o kit inteiro) */
 static int carregar(const char *nome, unsigned char *irx, unsigned int tam)
 {
-    int res = 0, id = SifExecModuleBuffer(irx, tam, 0, NULL, &res);
-    if (id < 0 || res == 1) {           /* res 1 = NO_RESIDENT_END: falhou */
-        msg("iop: %s falhou (id %d, res %d)\n", nome, id, res);
-        return 0;
+    int id, res;
+    if (kit_iop_carregar(nome, irx, tam, NULL, 0) == KIT_IRX_CARREGOU) {
+        msg("iop: %s carregado\n", nome);
+        return 1;
     }
-    msg("iop: %s carregado\n", nome);
-    return 1;
+    kit_iop_ultimo(&id, &res);      /* como antes: "recusou" também é falha aqui; mesmo texto */
+    msg("iop: %s falhou (id %d, res %d)\n", nome, id, res);
+    return 0;
 }
 
 /* kit_ms_desde vale para menos de 14 s: espera em fatias de até 1 s */
@@ -56,15 +57,6 @@ static void esperar_ms(unsigned ms)
     }
 }
 
-/* Soma o tempo desde *ini em *passado (relendo a cada <1 s, sem estouro) e
- * diz se o prazo acabou. */
-static int prazo_esgotado(uint32_t *ini, unsigned *passado, unsigned prazo_ms)
-{
-    unsigned dt = kit_ms_desde(*ini);
-    if (dt >= 1000u) { *passado += dt; *ini = kit_relogio(); dt = 0; }
-    return *passado + dt >= prazo_ms;
-}
-
 /* "host:" ou "host0:".."host9:" (o PCSX2 passa host:/caminho/do/elf) */
 static int eh_host(const char *s)
 {
@@ -74,19 +66,6 @@ static int eh_host(const char *s)
     return *s == ':';
 }
 
-/* 0.2.1: reset e sincronização do IOP com prazo (antes laços sem fim).
- * O tempo é somado em ms (sem estouro para qualquer prazo). */
-static int iop_reiniciar(unsigned prazo_ms)
-{
-    unsigned passado = 0;
-    uint32_t ini = kit_relogio();
-    while (!SifIopReset("", 0))
-        if (prazo_esgotado(&ini, &passado, prazo_ms)) { msg("iop: SifIopReset sem resposta\n"); return 0; }
-    while (!SifIopSync())
-        if (prazo_esgotado(&ini, &passado, prazo_ms)) { msg("iop: SifIopSync sem resposta\n"); return 0; }
-    return 1;
-}
-
 int kit_arm_preparar(const char *argv0, int forcar_usb)
 {
     if (!forcar_usb && eh_host(argv0)) {
@@ -94,11 +73,10 @@ int kit_arm_preparar(const char *argv0, int forcar_usb)
         return KIT_ARM_HOST;
     }
     msg("iop: reiniciando o IOP e carregando USB (FAT32/exFAT)\n");
-    SifInitRpc(0);
-    if (!iop_reiniciar(10000u)) return KIT_ARM_ERRO_MODULO;
-    SifInitRpc(0);
-    sbv_patch_enable_lmb();
-    sbv_patch_disable_prefix_check();
+    if (!kit_iop_reiniciar(10000u)) {         /* 0.2.1: com prazo; 0.8.0: em kit/iop.c */
+        msg("%s\n", kit_iop_ultima_msg());
+        return KIT_ARM_ERRO_MODULO;
+    }
 
     if (!carregar("iomanX", iomanX_irx, size_iomanX_irx) ||
         !carregar("fileXio", fileXio_irx, size_fileXio_irx) ||
